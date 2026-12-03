@@ -36,7 +36,8 @@
 
 
 \tikzset{
-  uc/.style={ellipse, thick, minimum width=4.2cm, minimum height=1cm, inner sep=1pt, font=\small, align=center},
+  uc/.style={ellipse, thick, minimum width=4.6cm, minimum height=1cm, inner sep=1pt, font=\small, align=center},
+  est/.style={uc, dashed},   % caso d'uso definito nel diagramma principale
   attore/.style={minimum width=1.1cm, minimum height=1.8cm, inner sep=0pt},
   ext/.style={tratteggio, -{Straight Barb[length=6pt,width=6pt]}},
   tri/.style={linea, -{Triangle[open,length=10pt,width=9pt]}},
@@ -54,64 +55,37 @@
 
 \begin{document}
 \begin{tikzpicture}
-  \titolo{0,3.4}{Diagramma dei casi d'uso --- ReadFinder}
+  \titolo{0,3.4}{Casi d'uso dell'amministratore --- ReadFinder}
 
-  \draw[rounded corners=6pt, thick, fill=black!3] (3.3,1.7) rectangle (23.4,-22.6);
-  \node[font=\bfseries] at (13.3,1.15) {ReadFinder};
+  \draw[rounded corners=6pt, thick, fill=black!3] (3.3,1.7) rectangle (17.6,-14.6);
+  \node[font=\bfseries] at (10.45,1.15) {ReadFinder --- amministrazione};
 
-  % ---------- attori ----------
-  \attore{V}{0,-2.6}{Visitatore}
-  \attore{R}{0,-14}{Utente registrato}
-  \attore{P}{27,-9.6}{Utente Premium}
-  \draw[tri] (R.north) -- (Vl.south);
-  \draw[tri] (P.south) -- (27,-24) -- (0,-24) -- (Rl.south);
+  \attore{U}{0,-0.6}{Utente registrato}
+  \attore{A}{0,-8.6}{Amministratore}
+  \draw[tri] (A.north) -- (Ul.south);
+  \node[font=\scriptsize\itshape, align=left, text width=2.8cm, anchor=north west] at (-1.3,-2.6)
+    {eredita le funzioni dell'utente registrato (diagramma principale)};
 
-  % ---------- Visitatore ----------
-  \node[uc, utente] (reg)  at (6.8,0)    {Registrati};
-  \node[uc, utente] (login) at (6.8,-1.5) {Login};
-  \node[uc, libro]  (sfog) at (6.8,-3.2) {Sfoglia libri};
-  \node[uc, libro]  (cerc) at (6.8,-5.0) {Cerca libro};
-  \node[uc, libro]  (gen)  at (13.6,-2.2) {Seleziona genere};
-  \node[uc, libro]  (filt) at (13.6,-3.9) {Applica filtri};
-  \node[uc, libro]  (info) at (13.6,-5.7) {Visualizza info libro};
-  \node[uc, libro]  (leg)  at (20.2,-4.6) {Leggi recensioni};
-  \node[uc, libro]  (prez) at (20.2,-6.2) {Consulta prezzo medio};
-  \foreach \u in {reg,login,sfog,cerc} \draw[linea] (V.east) -- (\u.west);
-  \draw[ext] (gen.west)  -- node[et] {\exte} (sfog.east);
-  \draw[ext] (filt.west) -- node[et] {\exte} (cerc.east);
-  \draw[ext] (info.west) -- node[et, pos=.25] {\exte} (sfog.east);
-  \draw[ext] (info.west) -- node[et, pos=.25] {\exte} (cerc.east);
-  \draw[ext] (leg.west)  -- node[et] {\exte} (info.east);
-  \draw[ext] (prez.west) -- node[et] {\exte} (info.east);
+  % casi d'uso dell'amministratore
+  \node[uc, libro]  (add)  at (7,-5.0)  {Aggiungi libro};
+  \node[uc, libro]  (mod)  at (7,-6.6)  {Modifica libro};
+  \node[uc, libro]  (del)  at (7,-8.2)  {Rimuovi libro};
+  \node[uc, libro]  (imp)  at (7,-9.8)  {Importa libri da archivio esterno};
+  \node[uc, libro]  (gst)  at (7,-11.4) {Gestisci generi};
+  \node[uc, azione] (mdr)  at (7,-13.0) {Modera recensioni};
+  \foreach \u in {add,mod,del,imp,gst,mdr} \draw[linea] (A.east) -- (\u.west);
 
-  % ---------- Utente registrato: azioni su un libro (richiedono info libro) ----------
-  \node[uc, azione] (salva) at (6.8,-7.9)  {Salva libro in libreria};
-  \node[uc, azione] (like)  at (6.8,-9.4)  {Aggiungi/togli \guillemotleft mi piace\guillemotright};
-  \node[uc, azione] (recen) at (6.8,-10.9) {Scrivi recensione};
-  \node[uc, azione] (grec)  at (6.8,-12.4) {Modifica/elimina recensione};
-  \foreach \u in {salva,like,recen,grec}
-    \draw[ext] (\u.east) -- node[et, pos=.3] {\inc} (info.south west);
+  % casi d'uso del diagramma principale (tratteggiati)
+  \node[est, libro] (info) at (14,-7.4)  {Visualizza info libro};
+  \node[est, libro] (leg)  at (14,-13.0) {Leggi recensioni};
+  \draw[ext] (mod.east) -- node[et, pos=.4] {\inc} (info.west);
+  \draw[ext] (del.east) -- node[et, pos=.4] {\inc} (info.west);
+  \draw[ext] (mdr.east) -- node[et] {\inc} (leg.west);
+  \draw[ext] (leg.north) -- node[et, sloped] {\exte} (info.south);
 
-  % ---------- Utente registrato: altre funzioni ----------
-  \node[uc, azione] (cons)  at (6.8,-14.4) {Consigli personalizzati};
-  \node[uc, azione] (libr)  at (6.8,-16.0) {Libreria personale};
-  \node[uc, azione] (stat)  at (13.6,-15.2) {Aggiorna stato di lettura};
-  \node[uc, azione] (rim)   at (13.6,-16.8) {Rimuovi dalla libreria};
-  \node[uc, utente] (prof)  at (6.8,-17.7) {Modifica profilo};
-  \node[uc, utente] (logo)  at (6.8,-19.2) {Logout};
-  \node[uc, utente] (abbo)  at (6.8,-20.7) {Attiva abbonamento};
-  \foreach \u in {salva,like,recen,grec,cons,libr,prof,logo,abbo} \draw[linea] (R.east) -- (\u.west);
-  \draw[ext] (stat.west) -- node[et] {\exte} (libr.east);
-  \draw[ext] (rim.west)  -- node[et] {\exte} (libr.east);
+  \node[font=\scriptsize\itshape, text width=4.4cm, align=center] at (10.45,-2.4)
+    {Tratteggiati: casi d'uso già definiti nel diagramma principale.\\Il login avviene come Visitatore.};
 
-  % ---------- Utente Premium ----------
-  \node[uc, libro]  (sche) at (20.2,-7.9)  {Consulta scheda tecnica};
-  \node[uc, azione] (espo) at (20.2,-10.3) {Esporta libreria};
-  \node[uc, utente] (disd) at (20.2,-11.9) {Disdici abbonamento};
-  \draw[ext] (sche.west) -- node[et, pos=.4] {\exte} (info.east);
-  \foreach \u in {sche,espo,disd} \draw[linea] (P.west) -- (\u.east);
-  \node[font=\scriptsize, align=left, text width=3.4cm] at (20.2,-9.1) {};
-
-  \legenda{3.3,-25.4}
+  \legenda{3.3,-15.6}
 \end{tikzpicture}
 \end{document}
