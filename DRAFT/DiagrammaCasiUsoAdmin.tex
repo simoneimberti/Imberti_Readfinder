@@ -1,0 +1,117 @@
+\documentclass[border=14pt]{standalone}
+% ===== stile condiviso =====
+% Stile condiviso dai tre diagrammi di ReadFinder (classi, casi d'uso, ER)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric,shapes.multipart,shapes.misc,fit,backgrounds}
+
+% Palette coerente: azzurro = utenti, verde = libri/catalogo, arancio = interazioni
+\definecolor{utenteF}{HTML}{DCEBFA}  \definecolor{utenteB}{HTML}{2F5F98}
+\definecolor{libroF}{HTML}{E1F3DC}   \definecolor{libroB}{HTML}{3F7F33}
+\definecolor{azioneF}{HTML}{FDEAD0}  \definecolor{azioneB}{HTML}{B8691B}
+
+\tikzset{
+  utente/.style={fill=utenteF, draw=utenteB},
+  libro/.style={fill=libroF,  draw=libroB},
+  azione/.style={fill=azioneF, draw=azioneB},
+  linea/.style={draw=black!75, thick},
+  tratteggio/.style={draw=black!65, thick, dashed},
+}
+
+\providecommand{\titolo}[2]{\node[anchor=west, font=\Large\bfseries] at (#1) {#2};}
+
+\providecommand{\legenda}[1]{%
+  \begin{scope}[shift={(#1)}, font=\footnotesize]
+    \node[utente, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l1) at (0,0) {};
+    \node[anchor=west] at (l1.east) {\ Utenti e accesso};
+    \node[libro, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l2) at (4.2,0) {};
+    \node[anchor=west] at (l2.east) {\ Libri e catalogo};
+    \node[azione, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l3) at (8.2,0) {};
+    \node[anchor=west] at (l3.east) {\ Interazioni e contributi};
+  \end{scope}}
+% ===== fine stile =====
+
+
+\tikzset{
+  uc/.style={ellipse, thick, minimum width=4.2cm, minimum height=1cm, inner sep=1pt, font=\small, align=center},
+  attore/.style={minimum width=1.1cm, minimum height=1.8cm, inner sep=0pt},
+  ext/.style={tratteggio, -{Straight Barb[length=6pt,width=6pt]}},
+  tri/.style={linea, -{Triangle[open,length=10pt,width=9pt]}},
+  et/.style={font=\scriptsize, sloped, above, inner sep=1.5pt},
+}
+\providecommand{\attore}[3]{%
+  \node[attore] (#1) at (#2) {};
+  \begin{scope}[shift={(#1.center)}, thick]
+    \draw[fill=utenteF, draw=utenteB] (0,.62) circle (.2);
+    \draw[utenteB] (0,.42)--(0,-.2) (-.4,.25)--(.4,.25) (0,-.2)--(-.3,-.75) (0,-.2)--(.3,-.75);
+  \end{scope}
+  \node[font=\small\bfseries, below=1pt of #1] (#1l) {#3};}
+\providecommand{\inc}{\guillemotleft include\guillemotright}
+\providecommand{\exte}{\guillemotleft extend\guillemotright}
+
+\begin{document}
+\begin{tikzpicture}
+  \titolo{0,3.4}{Diagramma dei casi d'uso --- ReadFinder}
+
+  \draw[rounded corners=6pt, thick, fill=black!3] (3.3,1.7) rectangle (23.4,-22.6);
+  \node[font=\bfseries] at (13.3,1.15) {ReadFinder};
+
+  % ---------- attori ----------
+  \attore{V}{0,-2.6}{Visitatore}
+  \attore{R}{0,-14}{Utente registrato}
+  \attore{P}{27,-9.6}{Utente Premium}
+  \draw[tri] (R.north) -- (Vl.south);
+  \draw[tri] (P.south) -- (27,-24) -- (0,-24) -- (Rl.south);
+
+  % ---------- Visitatore ----------
+  \node[uc, utente] (reg)  at (6.8,0)    {Registrati};
+  \node[uc, utente] (login) at (6.8,-1.5) {Login};
+  \node[uc, libro]  (sfog) at (6.8,-3.2) {Sfoglia libri};
+  \node[uc, libro]  (cerc) at (6.8,-5.0) {Cerca libro};
+  \node[uc, libro]  (gen)  at (13.6,-2.2) {Seleziona genere};
+  \node[uc, libro]  (filt) at (13.6,-3.9) {Applica filtri};
+  \node[uc, libro]  (info) at (13.6,-5.7) {Visualizza info libro};
+  \node[uc, libro]  (leg)  at (20.2,-4.6) {Leggi recensioni};
+  \node[uc, libro]  (prez) at (20.2,-6.2) {Consulta prezzo medio};
+  \foreach \u in {reg,login,sfog,cerc} \draw[linea] (V.east) -- (\u.west);
+  \draw[ext] (gen.west)  -- node[et] {\exte} (sfog.east);
+  \draw[ext] (filt.west) -- node[et] {\exte} (cerc.east);
+  \draw[ext] (info.west) -- node[et, pos=.25] {\exte} (sfog.east);
+  \draw[ext] (info.west) -- node[et, pos=.25] {\exte} (cerc.east);
+  \draw[ext] (leg.west)  -- node[et] {\exte} (info.east);
+  \draw[ext] (prez.west) -- node[et] {\exte} (info.east);
+
+  % ---------- Utente registrato: azioni su un libro (richiedono info libro) ----------
+  \node[uc, azione] (salva) at (6.8,-7.9)  {Salva libro in libreria};
+  \node[uc, azione] (like)  at (6.8,-9.4)  {Aggiungi/togli \guillemotleft mi piace\guillemotright};
+  \node[uc, azione] (recen) at (6.8,-10.9) {Scrivi recensione};
+  \node[uc, azione] (grec)  at (6.8,-12.4) {Modifica/elimina recensione};
+  \foreach \u in {salva,like,recen,grec}
+    \draw[ext] (\u.east) -- node[et, pos=.3] {\inc} (info.south west);
+
+  % ---------- Utente registrato: altre funzioni ----------
+  \node[uc, azione] (cons)  at (6.8,-14.4) {Consigli personalizzati};
+  \node[uc, azione] (libr)  at (6.8,-16.0) {Libreria personale};
+  \node[uc, azione] (stat)  at (13.6,-15.2) {Aggiorna stato di lettura};
+  \node[uc, azione] (rim)   at (13.6,-16.8) {Rimuovi dalla libreria};
+  \node[uc, utente] (prof)  at (6.8,-17.7) {Modifica profilo};
+  \node[uc, utente] (logo)  at (6.8,-19.2) {Logout};
+  \node[uc, utente] (abbo)  at (6.8,-20.7) {Attiva abbonamento};
+  \foreach \u in {salva,like,recen,grec,cons,libr,prof,logo,abbo} \draw[linea] (R.east) -- (\u.west);
+  \draw[ext] (stat.west) -- node[et] {\exte} (libr.east);
+  \draw[ext] (rim.west)  -- node[et] {\exte} (libr.east);
+
+  % ---------- Utente Premium ----------
+  \node[uc, libro]  (sche) at (20.2,-7.9)  {Consulta scheda tecnica};
+  \node[uc, azione] (espo) at (20.2,-10.3) {Esporta libreria};
+  \node[uc, utente] (disd) at (20.2,-11.9) {Disdici abbonamento};
+  \draw[ext] (sche.west) -- node[et, pos=.4] {\exte} (info.east);
+  \foreach \u in {sche,espo,disd} \draw[linea] (P.west) -- (\u.east);
+  \node[font=\scriptsize, align=left, text width=3.4cm] at (20.2,-9.1) {};
+
+  \legenda{3.3,-25.4}
+\end{tikzpicture}
+\end{document}

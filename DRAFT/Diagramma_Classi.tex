@@ -1,81 +1,133 @@
-\documentclass[a4paper,addpoints]{article}
-\usepackage{amsfonts,amssymb,amsmath, amsthm}
-\usepackage{xcolor}
-\usepackage{pgf,tikz,pgfplots}
-\pgfplotsset{compat=1.15}
-\usepgfplotslibrary{fillbetween}
-\usepackage{mathrsfs}
-\usetikzlibrary{arrows}
-\usetikzlibrary{calc}
-\usetikzlibrary{shapes, arrows, fit, positioning}
-\usepackage{tabu}
+\documentclass[border=14pt]{standalone}
+% ===== stile condiviso =====
+% Stile condiviso dai tre diagrammi di ReadFinder (classi, casi d'uso, ER)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric,shapes.multipart,shapes.misc,fit,backgrounds}
 
-\usepackage{tikz-uml}
+% Palette coerente: azzurro = utenti, verde = libri/catalogo, arancio = interazioni
+\definecolor{utenteF}{HTML}{DCEBFA}  \definecolor{utenteB}{HTML}{2F5F98}
+\definecolor{libroF}{HTML}{E1F3DC}   \definecolor{libroB}{HTML}{3F7F33}
+\definecolor{azioneF}{HTML}{FDEAD0}  \definecolor{azioneB}{HTML}{B8691B}
 
-% Palette colori coordinata e rilassante
-\definecolor{userColor}{RGB}{230, 242, 255}    % Azzurro tenue per gli Utenti
-\definecolor{bookColor}{RGB}{240, 255, 240}    % Verde tenue per i Libri/Catalogo
-\definecolor{actionColor}{RGB}{255, 245, 230}  % Arancio tenue per Azioni/Recensioni
-
-\tikzumlset{
-    fill class=white,
-    text=black, 
-    draw=black!80,
-    font=\small\ttfamily
+\tikzset{
+  utente/.style={fill=utenteF, draw=utenteB},
+  libro/.style={fill=libroF,  draw=libroB},
+  azione/.style={fill=azioneF, draw=azioneB},
+  linea/.style={draw=black!75, thick},
+  tratteggio/.style={draw=black!65, thick, dashed},
 }
 
+\providecommand{\titolo}[2]{\node[anchor=west, font=\Large\bfseries] at (#1) {#2};}
+
+\providecommand{\legenda}[1]{%
+  \begin{scope}[shift={(#1)}, font=\footnotesize]
+    \node[utente, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l1) at (0,0) {};
+    \node[anchor=west] at (l1.east) {\ Utenti e accesso};
+    \node[libro, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l2) at (4.2,0) {};
+    \node[anchor=west] at (l2.east) {\ Libri e catalogo};
+    \node[azione, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l3) at (8.2,0) {};
+    \node[anchor=west] at (l3.east) {\ Interazioni e contributi};
+  \end{scope}}
+% ===== fine stile =====
+
+
+\tikzset{
+  cls/.style={rectangle split, rectangle split parts=3, thick, align=left,
+              inner xsep=5pt, inner ysep=3pt, font=\footnotesize},
+  cls2/.style={cls, rectangle split parts=2},
+  molt/.style={font=\scriptsize, inner sep=1.5pt},
+  nome/.style={font=\scriptsize\itshape, inner sep=1.5pt},
+  nota/.style={draw=black!60, fill=yellow!12, font=\scriptsize, align=left, inner sep=4pt, text width=4.6cm},
+  tri/.style={linea, -{Triangle[open,length=10pt,width=9pt]}},
+}
+\providecommand{\classe}[6]{\node[cls, #3, text width=#4] (#1) at (#2)
+  {\centering\textbf{#1}\nodepart{two}#5\nodepart{three}#6};}
+\providecommand{\classeA}[5]{\node[cls2, #3, text width=#4] (#1) at (#2)
+  {\centering\textbf{#1}\nodepart{two}#5};}
+\providecommand{\lista}[1]{List$<$#1$>$}
+
 \begin{document}
+\begin{tikzpicture}
+  \titolo{-14,11}{Diagramma delle classi --- ReadFinder}
 
-\vspace{1cm}
-\begin{center}
-\begin{tikzpicture}[scale=0.9, transform shape]
+  % ================= UTENTI =================
+  \classe{UtenteRegistrato}{0,0}{utente}{6.5cm}
+    {-- idUtente : int\\-- nome : String\\-- email : String\\-- passwordHash : String\\-- dataRegistrazione : Date}
+    {+ login(password : String) : boolean\\+ logout()\\+ modificaProfilo(nome, email)\\+ visualizzaLibreria() : \lista{VoceLibreria}\\+ salvaLibro(l : Libro, stato : StatoLettura)\\+ aggiornaStato(l : Libro, stato : StatoLettura)\\+ rimuoviDallaLibreria(l : Libro)\\+ mettiMiPiace(l : Libro)\\+ togliMiPiace(l : Libro)\\+ scriviRecensione(l : Libro, testo, voto)\\+ modificaRecensione(r : Recensione, testo, voto)\\+ eliminaRecensione(r : Recensione)\\+ consigliLibri() : \lista{Libro}\\+ attivaAbbonamento()}
+  \classe{UtentePremium}{-11.2,5}{utente}{5.6cm}
+    {-- dataAttivazione : Date\\-- dataScadenza : Date}
+    {+ abbonamentoAttivo() : boolean\\+ disdiciAbbonamento()\\+ consultaScheda(l : Libro) : SchedaTecnica\\+ esportaLibreria() : File}
+  \classe{Amministratore}{-11.2,-3}{utente}{5.6cm}
+    {}
+    {+ aggiungiLibro(l : Libro)\\+ modificaLibro(l : Libro)\\+ rimuoviLibro(l : Libro)\\+ importaLibri(fonte : String)\\+ gestisciGeneri()\\+ moderaRecensione(r : Recensione)}
+  \draw[tri] (UtentePremium.east) -- (UtentePremium.east -| UtenteRegistrato.west);
+  \draw[tri] (Amministratore.east) -- (Amministratore.east -| UtenteRegistrato.west);
 
-% =========================================================================
-% LIVELLO 1 (SUPERIORE): GLI UTENTI E L'ACCESSO
-% =========================================================================
-\umlsimpleclass[x=-5, y=4, fill=userColor] {Visitatore}
-\umlclass[x=0, y=4, fill=userColor]{UtenteRegistrato}{Nome : string \\ email: string }{}
-\umlclass[x=5, y=4, fill=userColor]{UtentePremium}{Scadenza : date}{attivaAbbonamento() : void}
+  % ================= LIBRO, GENERE, SCHEDA =================
+  \classe{Libro}{13.5,0}{libro}{5.6cm}
+    {-- isbn : String\\-- titolo : String\\-- autore : String\\-- sinossi : String\\-- prezzoMedio : double}
+    {+ mediaValutazioni() : double\\\underline{+ cerca(testo, filtri) : \lista{Libro}}}
+  \classe{Genere}{23.5,0}{libro}{3.8cm}
+    {-- idGenere : int\\-- nome : String}
+    {+ elencaLibri() : \lista{Libro}}
+  \classeA{SchedaTecnica}{13.5,6.8}{libro}{4.6cm}
+    {-- editore : String\\-- pagine : int\\-- lingua : String\\-- annoPubblicazione : int}
 
-% Relazioni lineari del Livello 1
-\umlinherit{UtenteRegistrato}{Visitatore}
-\umlinherit{UtentePremium}{UtenteRegistrato}
+  \draw[linea] (Libro.east) -- (Genere.west);
+  \node[molt, above left]  at (Genere.west) {1};
+  \node[molt, above right] at (Libro.east)  {0..*};
+  \node[nome, below] at ($(Libro.east)!.5!(Genere.west)$) {ha genere};
 
+  \draw[linea, {Diamond[length=11pt,width=7pt]}-] (Libro.north) -- (SchedaTecnica.south);
+  \node[molt, right] at ($(Libro.north)+(0,.5)$) {1};
+  \node[molt, right] at ($(SchedaTecnica.south)-(0,.5)$) {1};
+  \node[nota] (n1) at (22,6.8) {La scheda tecnica è consultabile solo da \textbf{UtentePremium}.};
+  \draw[tratteggio] (n1.west) -- (SchedaTecnica.east);
 
-% =========================================================================
-% LIVELLO 2 (CENTRALE): IL CUORE DEL DOMINIO (LIBRI E CATALOGO)
-% =========================================================================
-\umlsimpleclass[x=-5, y=0, fill=bookColor]{Catalogo}
-\umlclass[x=0, y=0, fill=bookColor]{Libro}{Titolo : string \\ Autore : string}{}
+  % ================= LIBRERIA PERSONALE (UtenteRegistrato -- Libro) =================
+  \draw[linea] (UtenteRegistrato.east |- 0,1.3) -- (Libro.west |- 0,1.3);
+  \coordinate (m1) at ($(UtenteRegistrato.east |- 0,1.3)!.5!(Libro.west |- 0,1.3)$);
+  \node[nome, above] at ($(UtenteRegistrato.east |- 0,1.3)!.5!(Libro.west |- 0,1.3)+(1.7,0)$) {libreria};
+  \node[molt, above right] at (UtenteRegistrato.east |- 0,1.3) {0..*};
+  \node[molt, above left]  at (Libro.west |- 0,1.3) {0..*};
+  \classeA{VoceLibreria}{6.6,4.7}{azione}{4.6cm}
+    {-- statoLettura : StatoLettura\\-- dataAggiunta : Date}
+  \draw[tratteggio] (VoceLibreria.south) -- (m1);
+  \node[cls2, azione, text width=3.2cm] (StatoLettura) at (6.6,8.6)
+    {\centering{\scriptsize\itshape\guillemotleft enumeration\guillemotright}\\\textbf{StatoLettura}\nodepart{two}DA\_LEGGERE\\IN\_LETTURA\\LETTO};
+  \draw[tratteggio, -{Straight Barb[length=6pt,width=6pt]}] (VoceLibreria.north) -- (StatoLettura.south);
 
-% Associazione orizzontale standard per il catalogo
-\umlassoc[mult1=*, mult2=1..*, pos=0.5]{Libro}{Catalogo} 
+  % ================= MI PIACE (UtenteRegistrato -- Libro) =================
+  \draw[linea] (UtenteRegistrato.east |- 0,-1.3) -- (Libro.west |- 0,-1.3);
+  \coordinate (m2) at ($(UtenteRegistrato.east |- 0,-1.3)!.5!(Libro.west |- 0,-1.3)$);
+  \node[nome, below] at ($(UtenteRegistrato.east |- 0,-1.3)!.5!(Libro.west |- 0,-1.3)+(1.7,0)$) {miPiace};
+  \node[molt, below right] at (UtenteRegistrato.east |- 0,-1.3) {0..*};
+  \node[molt, below left]  at (Libro.west |- 0,-1.3) {0..*};
+  \classeA{MiPiace}{6.6,-4.9}{azione}{3cm}
+    {-- data : Date}
+  \draw[tratteggio] (MiPiace.north) -- (m2);
 
-% ASSOCIAZIONE PRINCIPALE: Linea verticale pulita tra Utente e Libro
-\umlassoc[name=assocUtenteLibro, mult1=*, mult2=0..1, pos=0.2]{UtenteRegistrato}{Libro}
+  % ================= RECENSIONE =================
+  \classeA{Recensione}{6.6,-10.2}{azione}{4.8cm}
+    {-- idRecensione : int\\-- testo : String\\-- valutazione : int (1--5)\\-- data : Date}
+  \draw[linea] (UtenteRegistrato.south) |- (Recensione.west);
+  \draw[linea] (Libro.south) |- (Recensione.east);
+  \node[molt, above left]  at (Recensione.west) {0..*};
+  \node[molt, above right] at (Recensione.east) {0..*};
+  \node[molt, right] at ($(UtenteRegistrato.south)+(0,-.6)$) {1};
+  \node[molt, right] at ($(Libro.south)+(0,-.6)$) {1};
+  \node[nome, above right] at ($(UtenteRegistrato.south)+(0,-5.0)$) {scrive};
+  \node[nome, above left]  at ($(Libro.south)+(0,-5.0)$) {riferita a};
 
+  % ================= NOTE =================
+  \node[nota, anchor=north west] at (-13.9,-7) {Il \textbf{Visitatore} è un attore anonimo: non viene salvato, quindi non è una classe.};
+  \node[nota, anchor=north west] at (-13.9,-9.4) {\texttt{consigliLibri()}: libri dei generi che l'utente ha messo ``mi piace'' o salvato in libreria, esclusi quelli già in libreria.};
+  \node[nota, anchor=north west] at (-13.9,-12.9) {Una sola recensione per coppia utente--libro. \texttt{UtentePremium} e \texttt{Amministratore} sono specializzazioni disgiunte.};
 
-% =========================================================================
-% CLASSE ASSOCIATIVA CON TRATTEGGIO IN MEZZERIA STANDARD
-% =========================================================================
-\umlclass[x=5, y=1.5, fill=actionColor]{InterazioneLibro}{Tipo: string \\ Data : date}{}
-
-% Disegna la linea tratteggiata che parte da InterazioneLibro e finisce 
-% esattamente a metà (0.5) della retta tra UtenteRegistrato e Libro
-\draw[dashed, thick] (InterazioneLibro.west) -- ($(UtenteRegistrato)!0.5!(Libro)$);
-
-
-% =========================================================================
-% LIVELLO 3 (INFERIORE): DETTAGLI E CONTRIBUTI
-% =========================================================================
-\umlclass[x=-3, y=-4, fill=bookColor]{SchedaTecnica}{Genere : string \\ Pagine : int}{}
-\umlsimpleclass[x=3, y=-4, fill=actionColor] {Recensione}
-
-% Relazioni del Livello 3 (Composizione e Associazione verso il basso)
-\umlcompo[mult1=1, mult2=1, pos=0.5]{Libro}{SchedaTecnica}
-\umlassoc[mult1=1, mult2=1..*, pos=0.5]{UtenteRegistrato}{Recensione} 
-
+  \legenda{-13.9,-16}
 \end{tikzpicture}
-\end{center}
-
-\end{document} 
+\end{document}

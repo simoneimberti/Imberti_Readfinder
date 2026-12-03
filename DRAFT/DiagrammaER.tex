@@ -1,104 +1,134 @@
-\documentclass[border=15pt]{standalone}
+\documentclass[border=14pt]{standalone}
+% ===== stile condiviso =====
+% Stile condiviso dai tre diagrammi di ReadFinder (classi, casi d'uso, ER)
 \usepackage[utf8]{inputenc}
-\usepackage[italian]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{tikz}
-\usetikzlibrary{er, positioning, shapes.geometric}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric,shapes.multipart,shapes.misc,fit,backgrounds}
+
+% Palette coerente: azzurro = utenti, verde = libri/catalogo, arancio = interazioni
+\definecolor{utenteF}{HTML}{DCEBFA}  \definecolor{utenteB}{HTML}{2F5F98}
+\definecolor{libroF}{HTML}{E1F3DC}   \definecolor{libroB}{HTML}{3F7F33}
+\definecolor{azioneF}{HTML}{FDEAD0}  \definecolor{azioneB}{HTML}{B8691B}
+
+\tikzset{
+  utente/.style={fill=utenteF, draw=utenteB},
+  libro/.style={fill=libroF,  draw=libroB},
+  azione/.style={fill=azioneF, draw=azioneB},
+  linea/.style={draw=black!75, thick},
+  tratteggio/.style={draw=black!65, thick, dashed},
+}
+
+\providecommand{\titolo}[2]{\node[anchor=west, font=\Large\bfseries] at (#1) {#2};}
+
+\providecommand{\legenda}[1]{%
+  \begin{scope}[shift={(#1)}, font=\footnotesize]
+    \node[utente, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l1) at (0,0) {};
+    \node[anchor=west] at (l1.east) {\ Utenti e accesso};
+    \node[libro, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l2) at (4.2,0) {};
+    \node[anchor=west] at (l2.east) {\ Libri e catalogo};
+    \node[azione, thick, rounded corners=2pt, minimum width=.5cm, minimum height=.35cm] (l3) at (8.2,0) {};
+    \node[anchor=west] at (l3.east) {\ Interazioni e contributi};
+  \end{scope}}
+% ===== fine stile =====
+
+
+\tikzset{
+  entita/.style={rectangle, thick, minimum width=2.9cm, minimum height=.95cm, font=\small\bfseries},
+  debole/.style={entita, double, double distance=1.6pt},
+  rel/.style={diamond, thick, aspect=2.1, inner sep=1pt, font=\small\bfseries},
+  relid/.style={rel, double, double distance=1.6pt},
+  attr/.style={ellipse, draw=black!70, thick, fill=white, font=\footnotesize, inner sep=2.5pt, minimum height=.7cm},
+  card/.style={font=\scriptsize\bfseries, fill=white, inner sep=1.5pt},
+  isa/.style={regular polygon, regular polygon sides=3, shape border rotate=180, thick,
+              draw=black!80, fill=white, inner sep=0pt, minimum size=1.1cm, font=\scriptsize\bfseries},
+  nota/.style={draw=black!60, fill=yellow!12, font=\scriptsize, align=left, inner sep=4pt, text width=4.6cm},
+}
+\providecommand{\chiave}[1]{\underline{#1}}
 
 \begin{document}
-\begin{tikzpicture}[
-    node distance=1.2cm and 2.0cm,
-    edge/.style={draw=gray!80, thick},
-    entity/.style={draw=black, fill=blue!5, thick, minimum width=2.5cm, minimum height=1cm},
-    relationship/.style={shape=diamond, draw=black, thick, aspect=1.5, minimum width=2cm, inner sep=2pt},    
-    attribute/.style={circle, draw=black, fill=white, thick, minimum size=6pt, inner sep=0pt},
-    attribute-multivalue/.style={ellipse, draw=black, thick, inner sep=3pt, font=\small},
-    isa/.style={shape=triangle, draw=black, thick, minimum size=0.6cm, shape border rotate=180, inner sep=0pt}
-]
+\begin{tikzpicture}
+  \titolo{-8,12.2}{Diagramma ER --- ReadFinder}
 
-    % =========================================================================
-    % 1. AREA UTENTI (ALLINEAMENTO SINISTRO)
-    % =========================================================================
-    \node[entity] (user) {UtenteRegistrato};
-    \node[attribute, label=above:{\underline{IDUtente}}] (uid) [above=of user] {} edge (user);
-    \node[attribute, label=left:{Nome}] (uname) [left=of user] {} edge (user);
-    \node[attribute, label=above left:{Email}] (uemail) [above left=of user] {} edge (user);
+  % ===== UtenteRegistrato + ISA (UtentePremium, Amministratore) =====
+  \node[entita, utente] (U) at (0,0) {UtenteRegistrato};
+  \node[isa] (isa) at (0,2.8) {ISA};
+  \node[entita, utente] (P) at (-3.4,5.8) {UtentePremium};
+  \node[entita, utente] (AD) at (3.4,5.8) {Amministratore};
+  \draw[linea] (U) -- (isa);  \draw[linea] (isa) -- (P);  \draw[linea] (isa) -- (AD);
+  \node[font=\scriptsize\itshape] at (0,4.2) {(d,p)};
+  \node[attr, utente] (a1) at (-5.2,3.2)  {\chiave{idUtente}};
+  \node[attr, utente] (a2) at (-5.2,1.6)  {nome};
+  \node[attr, utente] (a3) at (-5.2,0)    {email};
+  \node[attr, utente] (a4) at (-5.2,-1.6) {passwordHash};
+  \node[attr, utente] (a5) at (-5.2,-3.2) {dataRegistrazione};
+  \foreach \a in {a1,a2,a3,a4,a5} \draw[linea] (U.west) -- (\a);
+  \node[attr, utente] (p1) at (-7.9,7.2) {dataAttivazione};
+  \node[attr, utente] (p2) at (-7.9,5.4) {dataScadenza};
+  \draw[linea] (P.west) -- (p1);  \draw[linea] (P.west) -- (p2);
 
-    % Gerarchia ISA sviluppata in verticale/orizzontale pulita
-    \node[isa] (isa_user) [below=0.5cm of user] {ISA};
-    \draw[edge] (user) -- (isa_user);
+  % ===== Libro =====
+  \node[entita, libro] (L) at (14,0) {Libro};
+  \node[attr, libro] (l1) at (19,3.6)  {\chiave{isbn}};
+  \node[attr, libro] (l2) at (19,1.8)  {titolo};
+  \node[attr, libro] (l3) at (19,0)    {autore};
+  \node[attr, libro] (l4) at (19,-1.8) {sinossi};
+  \node[attr, libro] (l5) at (19,-3.6) {prezzoMedio};
+  \foreach \a in {l1,l2,l3,l4,l5} \draw[linea] (L.east) -- (\a);
 
-    \node[entity] (visitor) [left=2cm of isa_user] {Visitatore};
-    \draw[edge] (isa_user) -- (visitor);
+  % ===== Libreria (N:M) e MiPiace (N:M) =====
+  \node[rel, azione] (LB) at (6.8,2.0)  {Libreria};
+  \node[rel, azione] (MP) at (6.8,-2.0) {MiPiace};
+  \draw[linea] (U) -- node[card, pos=.45] {(0,N)} (LB);
+  \draw[linea] (LB) -- node[card, pos=.55] {(0,N)} (L);
+  \draw[linea] (U) -- node[card, pos=.45] {(0,N)} (MP);
+  \draw[linea] (MP) -- node[card, pos=.55] {(0,N)} (L);
+  \node[attr, azione] (b1) at (7.4,4.8)  {statoLettura};
+  \node[attr, azione] (b2) at (10.6,4.3) {dataAggiunta};
+  \draw[linea] (LB) -- (b1);  \draw[linea] (LB) -- (b2);
+  \node[attr, azione] (m1) at (6.8,-4.3) {data};
+  \draw[linea] (MP) -- (m1);
 
-    \node[entity] (premium) [right=2cm of isa_user] {UtentePremium};
-    \node[attribute, label=below:{Scadenza}] (expiry) [below=of premium] {} edge (premium);
-    \draw[edge] (isa_user) -- (premium);
+  % ===== Genere =====
+  \node[rel, libro] (HG) at (14,4.4) {HaGenere};
+  \node[entita, libro] (G) at (14,8.4) {Genere};
+  \draw[linea] (L) -- node[card, pos=.5] {(1,1)} (HG);
+  \draw[linea] (HG) -- node[card, pos=.5] {(0,N)} (G);
+  \node[attr, libro] (g1) at (19,9.1) {\chiave{idGenere}};
+  \node[attr, libro] (g2) at (19,7.7) {nome};
+  \draw[linea] (G.east) -- (g1);  \draw[linea] (G.east) -- (g2);
 
+  % ===== SchedaTecnica (entità debole) =====
+  \node[relid, libro] (H) at (14,-4.4) {HaScheda};
+  \node[debole, libro] (S) at (14,-8.4) {SchedaTecnica};
+  \draw[linea, double, double distance=1.6pt] (L) -- node[card, pos=.5] {(1,1)} (H);
+  \draw[linea, double, double distance=1.6pt] (H) -- node[card, pos=.5] {(1,1)} (S);
+  \node[attr, libro] (s1) at (19,-6.4)  {editore};
+  \node[attr, libro] (s2) at (19,-8.0)  {pagine};
+  \node[attr, libro] (s3) at (19,-9.6)  {lingua};
+  \node[attr, libro] (s4) at (19,-11.2) {annoPubblicazione};
+  \foreach \a in {s1,s2,s3,s4} \draw[linea] (S.east) -- (\a);
 
-    % =========================================================================
-    % 2. AREA INTERAZIONE CENTRALE (EX CLASSE ASSOCIATIVA)
-    % =========================================================================
-    \node[relationship] (interact) [right=4.5cm of user] {Interazione} 
-        edge node[above, font=\small] {N} (user);
-    
-    % Attributi della relazione disposti a ventaglio sopra per non incrociare
-    \node[attribute, label=above left:{Tipo}] (itype) [above left=1.2cm and 0.5cm of interact] {} edge (interact);
-    \node[attribute, label=above:{Data}] (idate) [above=of interact] {} edge (interact);
-    \node[attribute, label=above right:{MiPiace}] (ilike) [above right=1.2cm and 0.5cm of interact] {} edge (interact);
+  % ===== Recensione =====
+  \node[entita, azione] (R) at (7,-9.8) {Recensione};
+  \node[rel, azione] (W) at (0,-5.4)    {Scrive};
+  \node[rel, azione] (F) at (10.4,-5.6) {RiferitaA};
+  \draw[linea] (U) -- node[card, pos=.55] {(0,N)} (W);
+  \draw[linea] (W) -- node[card, pos=.5] {(1,1)} (R);
+  \draw[linea] (L) -- node[card, pos=.5] {(0,N)} (F);
+  \draw[linea] (F) -- node[card, pos=.5] {(1,1)} (R);
+  \node[attr, azione] (r1) at (1.6,-12.8)  {\chiave{idRecensione}};
+  \node[attr, azione] (r2) at (4.8,-13.3)  {testo};
+  \node[attr, azione] (r3) at (7.9,-13.3)  {valutazione};
+  \node[attr, azione] (r4) at (10.9,-12.8) {data};
+  \foreach \a in {r1,r2,r3,r4} \draw[linea] (R.south) -- (\a);
 
-
-    % =========================================================================
-    % 3. AREA LIBRO (ALLINEAMENTO DESTRO)
-    % =========================================================================
-    \node[entity] (book) [right=4.5cm of interact] {Libro} 
-        edge node[above, font=\small] {M} (interact);
-        
-    \node[attribute, label=above left:{\underline{ISBN}}] (isbn) [above left=of book] {} edge (book);
-    \node[attribute, label=right:{Titolo}] (title) [right=of book] {} edge (book);
-    \node[attribute, label=above right:{Autore}] (author) [above right=of book] {} edge (book);
-
-
-    % =========================================================================
-    % 4. SEZIONE CATALOGO (ALTO DESTRA)
-    % =========================================================================
-    \node[relationship] (belongs) [above=2.5cm of book] {Appartiene}
-        edge node[left, font=\small] {N} (book);
-        
-    \node[entity] (catalog) [above=of belongs] {Catalogo}
-        edge node[left, font=\small] {M} (belongs);
-        
-    \node[attribute, label=right:{\underline{IDCatalogo}}] (catid) [right=of catalog] {} edge (catalog);
-
-
-    % =========================================================================
-    % 5. SEZIONE SCHEDA TECNICA (BASSO DESTRA)
-    % =========================================================================
-    \node[relationship] (has) [below=2.5cm of book] {Ha}
-        edge node[left, font=\small] {1} (book);
-        
-    \node[entity] (details) [below=of has] {SchedaTecnica}
-        edge node[left, font=\small] {1} (has);
-        
-    \node[attribute, label=left:{Genere}] (genre) [left=of details] {} edge (details);
-    \node[attribute, label=right:{Pagine}] (pages) [right=of details] {} edge (details);
-
-
-    % =========================================================================
-    % 6. SEZIONE RECENSIONE (BASSO CENTRALE - PERCORSI LIBERI)
-    % =========================================================================
-    \node[entity] (review) [below=6.5cm of interact] {Recensione};
-    \node[attribute, label=below:{Testo}] (rtext) [below left=of review] {} edge (review);
-    \node[attribute, label=below:{Valutazione}] (rscore) [below right=of review] {} edge (review);
-
-    % Relazione d'origine dall'UtenteRegistrato (passa esternamente a sinistra dell'ISA)
-    \node[relationship] (writes) [above left=2.5cm and 1.5cm of review] {Scrive};
-    \draw[edge] (user) -- node[left, font=\small] {1} (writes);
-    \draw[edge] (writes) -- node[below left, font=\small] {N} (review);
-
-    % Relazione di riferimento al Libro (scende sul lato destro)
-    \node[relationship] (refers) [above right=2.5cm and 1.5cm of review] {RiferitaA};
-    \draw[edge] (book) -- node[right, font=\small] {1} (refers);
-    \draw[edge] (refers) -- node[below right, font=\small] {N} (review);
-
+  % ===== Note =====
+  \node[nota, anchor=north west] at (-8,-7) {Il \textbf{Visitatore} è un attore anonimo: non viene salvato, quindi non è un'entità.};
+  \node[nota, anchor=north west] at (-8,-9.4) {ISA \textbf{disgiunta e parziale} (d,p): un utente è semplice, Premium oppure Amministratore.};
+  \node[nota, anchor=north west] at (-8,-12.2) {\texttt{statoLettura} $\in$ \{DA\_LEGGERE, IN\_LETTURA, LETTO\}. \texttt{valutazione} $\in$ [1,5]. Una recensione per coppia utente--libro.};
+  \legenda{-8,-15.8}
 \end{tikzpicture}
 \end{document}
