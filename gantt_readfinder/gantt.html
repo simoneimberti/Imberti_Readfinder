@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <title>ReadFinder - Gantt con percorso critico</title>
+    <meta http-equiv="content-type" content="text-html; charset=utf-8" />
+
+    <script type="text/javascript" src="./jscharting.js"></script>
+
+    <link rel="stylesheet" type="text/css" href="./all.css" />
+
+    <style>
+      .legenda { max-width: 1100px; margin: 8px auto; font: 13px Arial, sans-serif; text-align: center; }
+      .legenda span { display: inline-block; margin: 0 10px; }
+      .legenda i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
+    </style>
+  </head>
+  <body>
+    <div id="chartDiv1" class="chartDiv" style="max-width: 1100px;height: 540px; margin: auto;"></div>
+    <div class="legenda">
+      <span><i style="background:#6B7280"></i>Infrastruttura, test, documentazione</span>
+      <span><i style="background:#3F7F33"></i>Libri e catalogo</span>
+      <span><i style="background:#B8691B"></i>Interazioni e contributi</span>
+      <span><i style="background:#2F5F98"></i>Utenti e accesso</span>
+      <span><i style="background:#d50000"></i>Percorso critico</span>
+    </div>
+
+    <script type="text/javascript">
+      /*
+Piano di sviluppo di ReadFinder: Gantt con evidenziazione del percorso critico.
+Il percorso critico e' la catena di attivita' senza margine: se una di
+queste ritarda, ritarda tutto il progetto. Le altre attivita' hanno margine.
+Per spostare il piano basta cambiare le date (formato mm/gg/aaaa);
+le dipendenze sono nel campo 'parent'.
+*/
+      // Helper per l'etichetta a due colonne di ogni attivita' (nome e durata in settimane).
+      var columnWidths = [230, 45],
+        span = function(val, width) {
+          return '<span style="width:' + width + 'px;">' + val + '</span>';
+        },
+        mapLabels = function(labels) {
+          return labels
+            .map(function(v, i) {
+              return span(v, columnWidths[i]);
+            })
+            .join('');
+        },
+        tickTemplate = mapLabels(['%name', '{weeks(%high-%low):n0} sett.']);
+
+      // Il percorso critico
+      var criticalPath = 'setup,db,seed,sfoglia,info,libreria,mipiace,admin,test,doc'.split(','),
+        criticalpathStyle = { color: '#d50000', width: 2 };
+
+      var chart = JSC.chart(
+        'chartDiv1',
+        {
+          title_label_text: 'ReadFinder: piano di sviluppo dal %min al %max',
+          legend_visible: false,
+
+          /*Gantt tipico: colonne orizzontali.*/
+          type: 'horizontal column solid',
+          /*Colonne sovrapposte.*/
+          zAxis_scale_type: 'stacked',
+          /*Asse Y temporale.*/
+          yAxis: {
+            scale: { type: 'time', range: { padding: 0 } }
+          },
+          xAxis: { spacingPercentage: 0.5 },
+          defaultSeries: {
+            defaultPoint: {
+              xAxisTick_label_text: tickTemplate,
+              outline_width: 0,
+              tooltip: '<b>%name</b> <br/>%low - %high<br/>{days(%high-%low)} giorni'
+            }
+          },
+          series: [
+            {
+              name: 'Fondamenta',
+              points: [
+                { name: 'Setup ambiente e repository', y: ['01/11/2027', '01/18/2027'], id: 'setup', color: '#6B7280' },
+                { name: 'Creazione database (schema SQL)', y: ['01/18/2027', '01/25/2027'], id: 'db', color: '#6B7280', parent: 'setup' },
+                { name: 'Catalogo di prova (script di import)', y: ['01/25/2027', '02/08/2027'], id: 'seed', color: '#3F7F33', parent: 'db' },
+                { name: 'Registrazione e login', y: ['01/25/2027', '02/15/2027'], id: 'auth', color: '#2F5F98', parent: 'db' }
+              ]
+            },
+            {
+              name: 'Visitatore',
+              points: [
+                { name: 'Sfoglia libri e seleziona genere', y: ['02/08/2027', '02/22/2027'], id: 'sfoglia', color: '#3F7F33', parent: 'seed' },
+                { name: 'Info libro e prezzo medio', y: ['02/22/2027', '03/01/2027'], id: 'info', color: '#3F7F33', parent: 'sfoglia' },
+                { name: 'Ricerca dinamica e filtri', y: ['03/01/2027', '03/15/2027'], id: 'cerca', color: '#3F7F33', parent: 'info' }
+              ]
+            },
+            {
+              name: 'Utente registrato',
+              points: [
+                { name: 'Libreria personale e stato di lettura', y: ['03/01/2027', '03/22/2027'], id: 'libreria', color: '#B8691B', parent: 'info,auth' },
+                { name: 'Mi piace e recensioni', y: ['03/22/2027', '04/05/2027'], id: 'mipiace', color: '#B8691B', parent: 'libreria' },
+                { name: 'Consigli personalizzati', y: ['04/05/2027', '04/19/2027'], id: 'consigli', color: '#B8691B', parent: 'mipiace' }
+              ]
+            },
+            {
+              name: 'Premium e amministrazione',
+              points: [
+                { name: 'Abbonamento Premium: scheda ed esporta', y: ['03/22/2027', '04/12/2027'], id: 'premium', color: '#2F5F98', parent: 'libreria' },
+                { name: 'Area amministratore e moderazione', y: ['04/05/2027', '04/26/2027'], id: 'admin', color: '#2F5F98', parent: 'mipiace' }
+              ]
+            },
+            {
+              name: 'Chiusura',
+              points: [
+                { name: 'Test e correzioni', y: ['04/26/2027', '05/10/2027'], id: 'test', color: '#6B7280', parent: 'consigli,premium,admin,cerca' },
+                { name: 'Documentazione finale e presentazione', y: ['05/10/2027', '05/24/2027'], id: 'doc', color: '#6B7280', parent: 'test' }
+              ]
+            }
+          ],
+          toolbar_items: {
+            'Percorso critico': {
+              type: 'checkbox',
+              value: true,
+              position: 'inside top right',
+              events_change: function(value) {
+                var chart = this.chart;
+                if (value) {
+                  chart.connectors(criticalPath, criticalpathStyle);
+                } else {
+                  chart.connectors();
+                }
+              }
+            }
+          }
+        },
+        highlightCriticalPath
+      );
+
+      function highlightCriticalPath(chart) {
+        chart.connectors(criticalPath, criticalpathStyle);
+      }
+    </script>
+  </body>
+</html>
